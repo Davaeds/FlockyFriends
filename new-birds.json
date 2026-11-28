@@ -1,6 +1,6 @@
 {
  "note": "Birds the automatic check found that aren't on the list yet. The app hides them until Ethan adds them; see tools/find_new_birds.py.",
- "checked": "2026-11-25 22:38 UTC",
+ "checked": "2026-11-28 21:06 UTC",
  "birds": [],
  "rereleases": [
   "Scout 2026 (back from 2016)",
@@ -12,5 +12,7 @@
   "Freezy 2026 (back from 2022)",
   "Wafer 2026 (back from 2023)"
  ],
- "news": []
+ "news": [
+  "https://hip2save.com/deals/target-wondershop-christmas-birds/: no names"
+ ]
 }
