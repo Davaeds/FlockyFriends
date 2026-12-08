@@ -55,6 +55,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.searchParams.has("ping")) return;   // the app's "is the website reachable?" check must never get a saved copy
 
   if (url.searchParams.has("v")) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => save(req, res))));

@@ -1216,7 +1216,7 @@ dialog.sheet::backdrop { background: rgba(40,26,12,.5); }
     sq: "", storeSnap: null, got: new Map(),   // I'm at Target: search, the wish list as it was on arrival, birds marked "Got it" there
     shelf: (() => { let v = {}; try { v = JSON.parse(store.get("flocks.shelf") || "{}") || {}; } catch (e) {} return { who: "", wood: WOODS[v.wood] ? v.wood : "oak", wall: WALLS[v.wall] ? v.wall : "cream", sort: SHELF_SORTS.some(x => x[0] === v.sort) ? v.sort : "season", move: v.move !== false }; })(),
     mode: "starting",                  // starting | preview | live | need-code | locked | unset
-    netErr: false, waiting: false
+    netErr: false, dbDown: false, waiting: false
   };
   let birdCache = null, flockCache = null;
   function birds() { if (!birdCache) birdCache = Object.entries(S.data.birds).map(([id, d]) => Object.assign({ id }, d)).filter(b => b && typeof b.name === "string"); return birdCache; }
@@ -1433,7 +1433,7 @@ dialog.sheet::backdrop { background: rgba(40,26,12,.5); }
         }
       } finally { inflight--; gen++; }
       S.waiting = stuck && outbox.length > 0;
-      if (stuck) S.netErr = true;
+      if (stuck) { S.netErr = true; checkSite(); }
       renderBanner();
       if (a === api) schedule(stuck ? null : dropped ? 50 : 600);
     };
@@ -1442,6 +1442,16 @@ dialog.sheet::backdrop { background: rgba(40,26,12,.5); }
     return flushing;
   }
 
+  // When the database can't be reached, see whether the website itself can. If it can, the phone has signal
+  // and the problem is the family database (asleep or down), so the banner says that instead of "Offline".
+  let siteBusy = false;
+  function checkSite() {
+    if (siteBusy || !S.netErr || navigator.onLine === false) return; siteBusy = true;
+    fetch("manifest.webmanifest?ping=" + Date.now(), { cache: "no-store" })
+      .then(r => r.ok, () => false)
+      .then(ok => { const was = S.dbDown; S.dbDown = ok && S.netErr; if (was !== S.dbDown) renderBanner(); })
+      .finally(() => { siteBusy = false; });
+  }
   async function refresh() {
     clearTimeout(timer);
     const a = api; if (!a) return;
@@ -1455,9 +1465,10 @@ dialog.sheet::backdrop { background: rgba(40,26,12,.5); }
       if (S.mode === "locked" || S.mode === "unset") { S.mode = a.kind === "live" ? "live" : "preview"; renderBanner(); }
       if (startGen === gen && inflight === 0) apply(r, true);
       loadedOK = true;
-      if (S.netErr) { S.netErr = false; renderBanner(); }
+      if (S.netErr || S.dbDown) { S.netErr = false; S.dbDown = false; renderBanner(); }
     } catch (e) {
       if (!S.netErr) { S.netErr = true; renderBanner(); }
+      checkSite();
     } finally { if (a === api) schedule(); }
   }
   // The official bird list ships with the site (birds.json), so new birds reach every phone without a database update.
@@ -1823,6 +1834,7 @@ dialog.sheet::backdrop { background: rgba(40,26,12,.5); }
     else if (S.mode === "locked") h = `<div class="banner"><b>Too many wrong passcodes.</b> Flocks is paused for 15 minutes to keep it safe. Anything you tick or heart is kept on this phone and sends when it unpauses.</div>`;
     else if (S.mode === "unset") h = `<div class="banner"><b>Almost ready.</b> The family passcode hasn't been set yet. Ask whoever set up Flocks to finish the last step.</div>`;
     else if (S.waiting && outbox.length) h = `<div class="banner"><b>${outbox.length} ${outbox.length === 1 ? "change" : "changes"} waiting to send.</b> ${outbox.length === 1 ? "It's" : "They're"} saved on this phone and will send when there's signal.</div>`;
+    else if (S.netErr && S.dbDown) h = `<div class="banner"><b>Can't reach the family list right now.</b> Your phone is online, but the shared database isn't answering. You're seeing the last saved copy, and anything you change is kept on this phone and sends once it's back.</div>`;
     else if (S.netErr) h = `<div class="banner"><b>Offline.</b> Showing the last saved copy. Changes are saved on this phone and send when you're back online.</div>`;
     el.innerHTML = h;
   }
@@ -2832,7 +2844,7 @@ dialog.sheet::backdrop { background: rgba(40,26,12,.5); }
   // A Home Screen app can stay open for days without reloading, so after a while away it checks for a newer
   // version of this page and reloads to it, but only when nothing is waiting to send and no sheet is open.
   // BUILD changes with every release.
-  const BUILD = "2026-11-20d";
+  const BUILD = "2026-12-08a";
   let awayAt = 0, buildBusy = false;
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") { awayAt = Date.now(); return; }
