@@ -1,0 +1,14 @@
+name: Diagnose database
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          H=ghnvsshnffdcpdyrvaxn.supabase.co
+          echo "== dig system"; dig +short $H || true
+          echo "== dig 8.8.8.8"; dig +short @8.8.8.8 $H ANY || true; dig @8.8.8.8 $H | sed -n '/ANSWER/,/^$/p;/status/p' || true
+          echo "== dig 1.1.1.1"; dig @1.1.1.1 $H | grep -E 'status|IN' || true
+          echo "== control host"; dig +short supabase.co; dig +short api.supabase.com
+          echo "== status"; curl -sS https://status.supabase.com/api/v2/summary.json | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['status']);[print(i['name'],'|',i['status'],'|',i['updated_at']) for i in d['incidents']];[print(c['name'],c['status']) for c in d['components'] if c['status']!='operational']" || true
+          echo "== curl"; curl -sS -m 20 -o /dev/null -w '%{http_code}\n' https://$H/rest/v1/ || true
