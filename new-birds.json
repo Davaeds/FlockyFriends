@@ -1,6 +1,6 @@
 {
  "note": "Birds the automatic check found that aren't on the list yet. The app hides them until Ethan adds them; see tools/find_new_birds.py.",
- "checked": "2026-12-08 03:04 UTC",
+ "checked": "2026-12-11 06:42 UTC",
  "birds": [],
  "rereleases": [
   "Scout 2026 (back from 2016)",
